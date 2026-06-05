@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摇一摇定菜谱 - 50+道全中文版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 400px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        h1 { text-align: center; color: #667eea; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 20px; font-size: 14px; }
+        .filter-bar { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .filter-btn.active { background: #667eea; color: white; }
+        .tab-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: #f0f0f0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .shake-area {
+            text-align: center;
+            margin: 30px 0;
+            padding: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .shake-area:active { transform: scale(0.95); }
+        .shake-icon { font-size: 60px; margin-bottom: 10px; }
+        .shake-text { font-size: 18px; font-weight: bold; }
+        .shake-hint { font-size: 12px; margin-top: 10px; opacity: 0.9; }
+        .recipe-card {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .recipe-card.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .recipe-title { font-size: 20px; font-weight: bold; color: #667eea; margin-bottom: 15px; }
+        .recipe-info { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .info-item {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            flex: 1;
+            min-width: 80px;
+            text-align: center;
+        }
+        .info-label { color: #999; font-size: 11px; margin-bottom: 3px; }
+        .info-value { color: #333; font-weight: bold; }
+        .ingredients { margin: 15px 0; }
+        .ingredients h3, .steps h3 { font-size: 16px; color: #667eea; margin-bottom: 10px; }
+        .ingredient-list { list-style: none; padding-left: 0; }
+        .ingredient-list li { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+        .ingredient-list li:last-child { border-bottom: none; }
+        .step-list { list-style: none; padding-left: 0; counter-reset: step-counter; }
+        .step-list li {
+            counter-increment: step-counter;
+            padding: 12px 0 12px 35px;
+            position: relative;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .step-list li:before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 12px;
+            background: #667eea;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍳 摇一摇定菜谱</h1>
+        <p class="subtitle">50+道全中文食谱</p>
+
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterRecipes('all', this)">全部</button>
+            <button class="filter-btn" onclick="filterRecipes('快手菜', this)">快手菜</button>
+            <button class="filter-btn" onclick="filterRecipes('家常菜', this)">家常菜</button>
+            <button class="filter-btn" onclick="filterRecipes('汤羹', this)">汤羹</button>
+            <button class="filter-btn" onclick="filterRecipes('主食', this)">主食</button>
+            <button class="filter-btn" onclick="filterRecipes('宴客菜', this)">宴客菜</button>
+        </div>
+
+        <div class="tab-bar">
+            <div class="tab active" onclick="switchTab('shake')">摇一摇</div>
+            <div class="tab" onclick="switchTab('history')">历史记录</div>
+            <div class="tab" onclick="switchTab('nutrition')">营养分析</div>
+        </div>
+
+        <div id="shakeTab">
+            <div class="shake-area" onclick="getRandomRecipe()">
+                <div class="shake-icon">🎲</div>
+                <div class="shake-text">点击或摇一摇</div>
+                <div class="shake-hint">随机选择今日菜谱</div>
+            </div>
+
+            <div class="recipe-card" id="recipeCard">
+                <div class="recipe-title" id="recipeTitle"></div>
+                <div class="recipe-info" id="recipeInfo"></div>
+                <div class="ingredients">
+                    <h3>📝 食材清单</h3>
+                    <ul class="ingredient-list" id="ingredientList"></ul>
+                </div>
+                <div class="steps">
+                    <h3>👨‍🍳 制作步骤</h3>
+                    <ol class="step-list" id="stepList"></ol>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="saveToHistory()">✓ 选择这道菜</button>
+                    <button class="btn btn-secondary" onclick="getRandomRecipe()">🔄 换一个</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="historyTab" style="display: none; margin-top: 20px;">
+            <h2 style="color: #667eea; text-align: center;">📅 最近7天记录</h2>
+            <div id="historyList" style="margin-top: 15px;"></div>
+        </div>
+
+        <div id="nutritionTab" style="display: none; margin-top: 20px;">
+            <div style="background: white; padding: 20px; border-radius: 15px;">
+                <h3 style="color: #667eea; text-align: center;">📈 本周营养摄入</h3>
+                <div id="weeklyNutrition" style="margin-top: 15px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 50+道全中文食谱数据库
+        const recipes = [
+            // ===== 快手菜（10分钟以内）=====
+            {
+                id: 1,
+                name: "番茄炒蛋",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥8",
+                calories: 280,
+                protein: 18,
+                fat: 20,
+                carbs: 10,
+                ingredients: ["鸡蛋 3个", "番茄 2个（约300g）", "葱花 适量", "盐 适量", "糖 少许", "食用油 适量"],
+                steps: ["鸡蛋打散，加少许盐调味", "番茄切块，去蒂", "热锅下油，倒入蛋液炒至半熟盛出", "锅中留底油，下番茄块翻炒出汁", "加入炒好的鸡蛋，翻炒均匀", "加盐和少许糖调味，撒葱花出锅"],
+                nutrition: { calories: 280, protein: 18, fat: 20, carbs: 10 }
+            },
+            {
+                id: 2,
+                name: "蒜蓉西兰花",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "8分钟",
+                cost: "¥6",
+                calories: 120,
+                protein: 8,
+                fat: 7,
+                carbs: 12,
+                ingredients: ["西兰花 300g", "大蒜 5瓣", "盐 适量", "生抽 1勺", "食用油 适量"],
+                steps: ["西兰花掰小朵，洗净", "大蒜切末", "烧开水，加少许盐，焯西兰花2分钟", "捞出沥干水分", "热锅下油，爆香蒜末", "下西兰花大火快炒1分钟，加生抽和盐调味出锅"],
+                nutrition: { calories: 120, protein: 8, fat: 7, carbs: 12 }
+            },
+            {
+                id: 3,
+                name: "蛋炒饭",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥5",
+                calories: 450,
+                protein: 15,
+                fat: 18,
+                carbs: 60,
+                ingredients: ["米饭 1碗（隔夜饭最佳）", "鸡蛋 2个", "葱花 适量", "盐 适量", "生抽 少许", "食用油 适量"],
+                steps: ["鸡蛋打散，加少许盐", "热锅下油，倒入蛋液快速炒散", "加入米饭，大火翻炒均匀", "加生抽调色，盐调味", "撒入葱花，翻炒均匀出锅"],
+                nutrition: { calories: 450, protein: 15, fat: 18, carbs: 60 }
+            },
+            {
+                id: 4,
+                name: "酸辣土豆丝",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "12分钟",
+                cost: "¥4",
+                calories: 200,
+                protein: 5,
+                fat: 10,
+                carbs: 28,
+                ingredients: ["土豆 2个（约400g）", "干辣椒 3个", "花椒 少许", "醋 2勺", "盐 适量", "食用油 适量"],
+                steps: ["土豆去皮切丝，泡水去淀粉", "沥干水分", "热锅下油，放入花椒和干辣椒爆香", "下土豆丝大火快炒2分钟", "加醋和盐调味", "翻炒均匀出锅"],
+                nutrition: { calories: 200, protein: 5, fat: 10, carbs: 28 }
+            },
+            {
+                id: 5,
+                name: "清炒时蔬",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "8分钟",
+                cost: "¥6",
+                calories: 100,
+                protein: 5,
+                fat: 7,
+                carbs: 10,
+                ingredients: ["青菜/白菜/菠菜 300g", "大蒜 3瓣", "盐 适量", "生抽 少许", "食用油 适量"],
+                steps: ["蔬菜洗净，沥干水分", "大蒜切片", "热锅下油，爆香蒜片", "下蔬菜大火快炒2-3分钟", "加盐和生抽调味", "翻炒均匀出锅"],
+                nutrition: { calories: 100, protein: 5, fat: 7, carbs: 10 }
+            },
+            {
+                id: 6,
+                name: "黄瓜炒蛋",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥7",
+                calories: 250,
+                protein: 16,
+                fat: 18,
+                carbs: 8,
+                ingredients: ["鸡蛋 3个", "黄瓜 1根", "盐 适量", "葱花 少许", "食用油 适量"],
+                steps: ["鸡蛋打散，加少许盐", "黄瓜切片", "热锅下油，倒入蛋液炒至凝固盛出", "锅中留底油，下黄瓜片翻炒1分钟", "加入炒好的鸡蛋，翻炒均匀", "加盐调味，撒葱花出锅"],
+                nutrition: { calories: 250, protein: 16, fat: 18, carbs: 8 }
+            },
+            {
+                id: 7,
+                name: "蒜蓉生菜",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "6分钟",
+                cost: "¥5",
+                calories: 80,
+                protein: 4,
+                fat: 6,
+                carbs: 6,
+                ingredients: ["生菜 300g", "大蒜 4瓣", "盐 适量", "蚝油 1勺", "食用油 适量"],
+                steps: ["生菜洗净，沥干水分", "大蒜切末", "热锅下油，爆香蒜末", "下生菜大火快炒1分钟", "加盐和蚝油调味", "翻炒均匀出锅"],
+                nutrition: { calories: 80, protein: 4, fat: 6, carbs: 6 }
+            },
+            {
+                id: 8,
+                name: "煎蛋",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "5分钟",
+                cost: "¥3",
+                calories: 180,
+                protein: 14,
+                fat: 14,
+                carbs: 2,
+                ingredients: ["鸡蛋 2个", "盐 适量", "黑胡椒 少许", "食用油 适量"],
+                steps: ["鸡蛋打入碗中，加少许盐打散", "热锅下油，油热后倒入蛋液", "小火慢煎，待底部凝固后翻面", "煎至两面金黄", "撒黑胡椒调味", "出锅装盘"],
+                nutrition: { calories: 180, protein: 14, fat: 14, carbs: 2 }
+            },
+            {
+                id: 9,
+                name: "拍黄瓜",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "5分钟",
+                cost: "¥4",
+                calories: 60,
+                protein: 2,
+                fat: 4,
+                carbs: 6,
+                ingredients: ["黄瓜 2根", "大蒜 3瓣", "醋 2勺", "生抽 1勺", "香油 少许", "盐 适量"],
+                steps: ["黄瓜洗净，用刀拍碎切段", "大蒜切末", "将黄瓜放入碗中", "加入蒜末、醋、生抽、盐", "淋入香油", "拌匀即可食用"],
+                nutrition: { calories: 60, protein: 2, fat: 4, carbs: 6 }
+            },
+            {
+                id: 10,
+                name: "水煮蛋",
+                category: "快手菜",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥3",
+                calories: 150,
+                protein: 13,
+                fat: 11,
+                carbs: 1,
+                ingredients: ["鸡蛋 2个", "水 适量", "盐 少许"],
+                steps: ["鸡蛋洗净", "锅中加水，放入鸡蛋", "大火烧开后转中火煮8-10分钟", "捞出放入冷水中浸泡", "剥壳即可食用", "可搭配酱油或盐食用"],
+                nutrition: { calories: 150, protein: 13, fat: 11, carbs: 1 }
+            },
+
+            // ===== 家常菜（15-30分钟）=====
+            {
+                id: 11,
+                name: "青椒肉丝",
+                category: "家常菜",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥12",
+                calories: 350,
+                protein: 25,
+                fat: 22,
+                carbs: 15,
+                ingredients: ["猪里脊肉 200g", "青椒 2个", "生抽 2勺", "料酒 1勺", "淀粉 1勺", "盐 适量", "食用油 适量"],
+                steps: ["猪肉切丝，加生抽、料酒、淀粉腌制10分钟", "青椒去籽切丝", "热锅下油，下肉丝滑炒至变色盛出", "锅中留底油，下青椒丝翻炒1分钟", "加入肉丝同炒，加盐调味", "翻炒均匀出锅"],
+                nutrition: { calories: 350, protein: 25, fat: 22, carbs: 15 }
+            },
+            {
+                id: 12,
+                name: "红烧豆腐",
+                category: "家常菜",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥6",
+                calories: 220,
+                protein: 15,
+                fat: 14,
+                carbs: 12,
+                ingredients: ["嫩豆腐 1块（约300g）", "生抽 2勺", "老抽 1勺", "糖 1勺", "葱花 适量", "水淀粉 适量", "食用油 适量"],
+                steps: ["豆腐切块，用盐水浸泡10分钟", "热锅下油，放入豆腐煎至两面金黄", "加入生抽、老抽、糖和少许水", "小火焖煮5分钟", "淋入水淀粉勾芡", "撒葱花出锅"],
+                nutrition: { calories: 220, protein: 15, fat: 14, carbs: 12 }
+            },
+            {
+                id: 13,
+                name: "肉末茄子",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥10",
+                calories: 380,
+                protein: 20,
+                fat: 28,
+                carbs: 18,
+                ingredients: ["茄子 2根（约400g）", "猪肉末 150g", "豆瓣酱 1勺", "生抽 2勺", "蒜末 适量", "葱花 适量", "食用油 适量"],
+                steps: ["茄子切条，撒盐腌制10分钟", "挤去水分", "热锅下油，炸茄子至软糯盛出", "锅中留底油，炒肉末至变色", "加豆瓣酱和蒜末炒香", "下茄子翻炒，加生抽调味，撒葱花出锅"],
+                nutrition: { calories: 380, protein: 20, fat: 28, carbs: 18 }
+            },
+            {
+                id: 14,
+                name: "鱼香肉丝",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥15",
+                calories: 380,
+                protein: 25,
+                fat: 22,
+                carbs: 20,
+                ingredients: ["猪里脊肉 250g", "木耳 50g", "胡萝卜 1根", "青椒 1个", "豆瓣酱 1勺", "生抽 2勺", "醋 1勺", "糖 1勺", "淀粉 适量", "食用油 适量"],
+                steps: ["猪肉切丝，加生抽、淀粉腌制", "木耳泡发切丝，胡萝卜、青椒切丝", "调鱼香汁：生抽、醋、糖、淀粉、水混合", "热锅下油，炒肉丝至变色盛出", "锅中留底油，炒豆瓣酱出红油", "下蔬菜丝翻炒，加入肉丝和鱼香汁，翻炒均匀出锅"],
+                nutrition: { calories: 380, protein: 25, fat: 22, carbs: 20 }
+            },
+            {
+                id: 15,
+                name: "宫保鸡丁",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥18",
+                calories: 420,
+                protein: 30,
+                fat: 25,
+                carbs: 18,
+                ingredients: ["鸡胸肉 300g", "花生米 50g", "干辣椒 10个", "花椒 少许", "葱 适量", "姜 适量", "蒜 适量", "生抽 2勺", "醋 1勺", "糖 1勺", "淀粉 适量", "食用油 适量"],
+                steps: ["鸡胸肉切丁，加生抽、淀粉腌制15分钟", "调宫保汁：生抽、醋、糖、淀粉、水混合", "热锅下油，炸花生米至金黄盛出", "锅中留底油，下鸡丁滑炒至变色盛出", "锅中留底油，爆香干辣椒、花椒、葱姜蒜", "下鸡丁翻炒，淋入宫保汁，加花生米翻炒均匀出锅"],
+                nutrition: { calories: 420, protein: 30, fat: 25, carbs: 18 }
+            },
+            {
+                id: 16,
+                name: "麻婆豆腐",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "18分钟",
+                cost: "¥10",
+                calories: 320,
+                protein: 22,
+                fat: 24,
+                carbs: 14,
+                ingredients: ["嫩豆腐 1块", "猪肉末 100g", "豆瓣酱 1.5勺", "花椒粉 适量", "葱花 适量", "生抽 1勺", "水淀粉 适量", "食用油 适量"],
+                steps: ["豆腐切块，焯水去豆腥味", "热锅下油，炒肉末至变色", "加入豆瓣酱炒出红油", "加入适量清水煮开", "下入豆腐，小火煮5分钟", "淋入水淀粉勾芡，撒花椒粉和葱花出锅"],
+                nutrition: { calories: 320, protein: 22, fat: 24, carbs: 14 }
+            },
+            {
+                id: 17,
+                name: "糖醋里脊",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "25分钟",
+                cost: "¥20",
+                calories: 450,
+                protein: 28,
+                fat: 25,
+                carbs: 35,
+                ingredients: ["猪里脊肉 300g", "鸡蛋 1个", "淀粉 适量", "番茄酱 3勺", "醋 2勺", "糖 2勺", "生抽 1勺", "料酒 1勺", "食用油 适量"],
+                steps: ["猪肉切条，加料酒、生抽腌制15分钟", "鸡蛋打散，加入淀粉调成糊状", "肉条裹上蛋糊，下油锅炸至金黄捞出", "调糖醋汁：番茄酱、醋、糖、生抽、水混合", "热锅下油，倒入糖醋汁煮至浓稠", "下入炸好的肉条，快速翻炒均匀出锅"],
+                nutrition: { calories: 450, protein: 28, fat: 25, carbs: 35 }
+            },
+            {
+                id: 18,
+                name: "回锅肉",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "25分钟",
+                cost: "¥18",
+                calories: 520,
+                protein: 25,
+                fat: 42,
+                carbs: 12,
+                ingredients: ["五花肉 300g", "青椒 2个", "豆瓣酱 1.5勺", "生抽 1勺", "糖 少许", "姜片 适量", "蒜片 适量", "食用油 适量"],
+                steps: ["五花肉整块煮熟，放凉后切片", "青椒切块", "热锅不放油，下肉片煎至出油盛出", "锅中留底油，下豆瓣酱炒出红油", "下姜蒜片爆香，加入青椒翻炒", "下入肉片，加生抽和糖调味，翻炒均匀出锅"],
+                nutrition: { calories: 520, protein: 25, fat: 42, carbs: 12 }
+            },
+            {
+                id: 19,
+                name: "可乐鸡翅",
+                category: "家常菜",
+                difficulty: "简单",
+                time: "20分钟",
+                cost: "¥15",
+                calories: 380,
+                protein: 22,
+                fat: 20,
+                carbs: 25,
+                ingredients: ["鸡翅中 500g", "可乐 1罐", "生抽 2勺", "老抽 1勺", "姜片 适量", "料酒 1勺", "食用油 适量"],
+                steps: ["鸡翅洗净，表面划两刀", "烧开水，下鸡翅焯水去血沫", "热锅下油，下鸡翅煎至两面金黄", "加入姜片、生抽、老抽、料酒", "倒入可乐没过鸡翅", "大火烧开转小火焖15分钟，最后大火收汁出锅"],
+                nutrition: { calories: 380, protein: 22, fat: 20, carbs: 25 }
+            },
+            {
+                id: 20,
+                name: "蒜蓉粉丝蒸虾",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥25",
+                calories: 280,
+                protein: 32,
+                fat: 12,
+                carbs: 20,
+                ingredients: ["鲜虾 300g", "粉丝 1把", "大蒜 1头", "生抽 2勺", "香油 1勺", "葱花 适量"],
+                steps: ["粉丝泡软，铺在盘底", "虾去壳留尾，开背去虾线", "大蒜切末，热油爆香成金蒜", "将虾摆在粉丝上", "淋上金蒜、生抽、香油", "上锅蒸8分钟，撒葱花出锅"],
+                nutrition: { calories: 280, protein: 32, fat: 12, carbs: 20 }
+            },
+            {
+                id: 21,
+                name: "地三鲜",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥10",
+                calories: 320,
+                protein: 8,
+                fat: 22,
+                carbs: 28,
+                ingredients: ["土豆 1个", "茄子 1根", "青椒 1个", "生抽 2勺", "蒜末 适量", "淀粉 适量", "食用油 适量"],
+                steps: ["土豆、茄子切滚刀块，青椒切块", "茄子裹上淀粉", "热锅下油，分别炸土豆、茄子至金黄捞出", "锅中留底油，爆香蒜末", "下入所有蔬菜翻炒", "加生抽调味，翻炒均匀出锅"],
+                nutrition: { calories: 320, protein: 8, fat: 22, carbs: 28 }
+            },
+            {
+                id: 22,
+                name: "干煸四季豆",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "18分钟",
+                cost: "¥8",
+                calories: 240,
+                protein: 10,
+                fat: 16,
+                carbs: 18,
+                ingredients: ["四季豆 300g", "猪肉末 100g", "干辣椒 5个", "花椒 少许", "生抽 1勺", "盐 适量", "食用油 适量"],
+                steps: ["四季豆去筋，掰成段", "热锅下油，下四季豆炸至表皮起皱捞出", "锅中留底油，炒肉末至变色", "加入干辣椒、花椒炒香", "下入四季豆翻炒", "加生抽和盐调味，翻炒均匀出锅"],
+                nutrition: { calories: 240, protein: 10, fat: 16, carbs: 18 }
+            },
+            {
+                id: 23,
+                name: "红烧带鱼",
+                category: "家常菜",
+                difficulty: "中等",
+                time: "25分钟",
+                cost: "¥22",
+                calories: 350,
+                protein: 28,
+                fat: 22,
+                carbs: 12,
+                ingredients: ["带鱼 500g", "生抽 3勺", "老抽 1勺", "糖 1勺", "醋 1勺", "姜片 适量", "葱段 适量", "食用油 适量"],
+                steps: ["带鱼洗净切段，表面划两刀", "热锅下油，下带鱼煎至两面金黄盛出", "锅中留底油，爆香姜片和葱段", "加入生抽、老抽、糖、醋和适量清水", "下入带鱼，大火烧开转小火焖10分钟", "大火收汁，至汤汁浓稠出锅"],
+                nutrition: { calories: 350, protein: 28, fat: 22, carbs: 12 }
+            },
+            {
+                id: 24,
+                name: "蚂蚁上树",
+                category: "家常菜",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥10",
+                calories: 380,
+                protein: 18,
+                fat: 20,
+                carbs: 35,
+                ingredients: ["粉丝 1把", "猪肉末 150g", "豆瓣酱 1勺", "生抽 2勺", "葱花 适量", "姜末 适量", "蒜末 适量", "食用油 适量"],
+                steps: ["粉丝泡软，沥干水分", "热锅下油，炒肉末至变色", "加入豆瓣酱、姜末、蒜末炒香", "加入生抽和适量清水煮开", "下入粉丝，小火焖3分钟", "大火收汁，撒葱花出锅"],
+                nutrition: { calories: 380, protein: 18, fat: 20, carbs: 35 }
+            },
+            {
+                id: 25,
+                name: "虎皮青椒",
+                category: "家常菜",
+                difficulty: "简单",
+                time: "12分钟",
+                cost: "¥5",
+                calories: 120,
+                protein: 4,
+                fat: 8,
+                carbs: 10,
+                ingredients: ["青椒 4个", "蒜末 适量", "生抽 2勺", "醋 1勺", "糖 少许", "食用油 适量"],
+                steps: ["青椒去籽，保持完整", "热锅不放油，下青椒煎至表皮起皱呈虎皮状", "盛出备用", "锅中下油，爆香蒜末", "下入煎好的青椒", "加入生抽、醋、糖调味，翻炒均匀出锅"],
+                nutrition: { calories: 120, protein: 4, fat: 8, carbs: 10 }
+            },
+
+            // ===== 汤羹类 =====
+            {
+                id: 26,
+                name: "番茄蛋花汤",
+                category: "汤羹",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥6",
+                calories: 120,
+                protein: 10,
+                fat: 7,
+                carbs: 8,
+                ingredients: ["番茄 2个", "鸡蛋 2个", "葱花 适量", "盐 适量", "香油 少许", "水 适量"],
+                steps: ["番茄切块", "锅中加水煮开，下入番茄煮5分钟", "鸡蛋打散", "缓缓倒入蛋液，边倒边搅拌成蛋花", "加盐调味", "撒葱花，淋香油出锅"],
+                nutrition: { calories: 120, protein: 10, fat: 7, carbs: 8 }
+            },
+            {
+                id: 27,
+                name: "紫菜蛋花汤",
+                category: "汤羹",
+                difficulty: "简单",
+                time: "8分钟",
+                cost: "¥4",
+                calories: 100,
+                protein: 12,
+                fat: 6,
+                carbs: 6,
+                ingredients: ["鸡蛋 2个", "紫菜 适量", "葱花 适量", "盐 适量", "香油 少许", "水 适量"],
+                steps: ["鸡蛋打散", "锅中加水煮开", "缓缓倒入蛋液，边倒边搅拌成蛋花", "加入紫菜煮1分钟", "加盐调味", "撒葱花，淋香油出锅"],
+                nutrition: { calories: 100, protein: 12, fat: 6, carbs: 6 }
+            },
+            {
+                id: 28,
+                name: "冬瓜排骨汤",
+                category: "汤羹",
+                difficulty: "中等",
+                time: "45分钟",
+                cost: "¥25",
+                calories: 280,
+                protein: 22,
+                fat: 18,
+                carbs: 10,
+                ingredients: ["排骨 500g", "冬瓜 300g", "姜片 适量", "料酒 1勺", "盐 适量", "葱花 少许"],
+                steps: ["排骨焯水去血沫", "冬瓜去皮切块", "砂锅中加水，放入排骨、姜片、料酒", "大火烧开转小火炖30分钟", "加入冬瓜继续炖10分钟", "加盐调味，撒葱花出锅"],
+                nutrition: { calories: 280, protein: 22, fat: 18, carbs: 10 }
+            },
+            {
+                id: 29,
+                name: "酸辣汤",
+                category: "汤羹",
+                difficulty: "中等",
+                time: "15分钟",
+                cost: "¥8",
+                calories: 150,
+                protein: 8,
+                fat: 8,
+                carbs: 12,
+                ingredients: ["豆腐 100g", "鸡蛋 1个", "木耳 适量", "笋丝 适量", "醋 2勺", "胡椒粉 适量", "生抽 1勺", "水淀粉 适量", "水 适量"],
+                steps: ["豆腐切丝，木耳泡发切丝", "锅中加水煮开", "下入豆腐丝、木耳丝、笋丝煮3分钟", "加入生抽、醋、胡椒粉调味", "淋入水淀粉勾芡", "缓缓倒入蛋液搅拌成蛋花，出锅"],
+                nutrition: { calories: 150, protein: 8, fat: 8, carbs: 12 }
+            },
+            {
+                id: 30,
+                name: "玉米排骨汤",
+                category: "汤羹",
+                difficulty: "简单",
+                time: "50分钟",
+                cost: "¥28",
+                calories: 320,
+                protein: 25,
+                fat: 20,
+                carbs: 18,
+                ingredients: ["排骨 500g", "玉米 2根", "胡萝卜 1根", "姜片 适量", "盐 适量"],
+                steps: ["排骨焯水去血沫", "玉米切段，胡萝卜切块", "砂锅中加水，放入排骨、姜片", "大火烧开转小火炖30分钟", "加入玉米和胡萝卜继续炖15分钟", "加盐调味出锅"],
+                nutrition: { calories: 320, protein: 25, fat: 20, carbs: 18 }
+            },
+            {
+                id: 31,
+                name: "丝瓜蛋花汤",
+                category: "汤羹",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥7",
+                calories: 110,
+                protein: 10,
+                fat: 7,
+                carbs: 8,
+                ingredients: ["丝瓜 1根", "鸡蛋 2个", "盐 适量", "香油 少许", "水 适量"],
+                steps: ["丝瓜去皮切块", "鸡蛋打散", "锅中加水煮开，下入丝瓜煮3分钟", "缓缓倒入蛋液，边倒边搅拌成蛋花", "加盐调味", "淋香油出锅"],
+                nutrition: { calories: 110, protein: 10, fat: 7, carbs: 8 }
+            },
+            {
+                id: 32,
+                name: "鲫鱼豆腐汤",
+                category: "汤羹",
+                difficulty: "中等",
+                time: "30分钟",
+                cost: "¥22",
+                calories: 250,
+                protein: 28,
+                fat: 15,
+                carbs: 10,
+                ingredients: ["鲫鱼 1条（约400g）", "豆腐 200g", "姜片 适量", "葱花 适量", "料酒 1勺", "盐 适量", "食用油 适量"],
+                steps: ["鲫鱼处理干净，两面划两刀", "热锅下油，下鲫鱼煎至两面金黄", "加入姜片、料酒和适量热水", "大火烧开转中火煮15分钟至汤色奶白", "加入切块的豆腐继续煮5分钟", "加盐调味，撒葱花出锅"],
+                nutrition: { calories: 250, protein: 28, fat: 15, carbs: 10 }
+            },
+            {
+                id: 33,
+                name: "红枣银耳汤",
+                category: "汤羹",
+                difficulty: "简单",
+                time: "60分钟",
+                cost: "¥12",
+                calories: 180,
+                protein: 3,
+                fat: 1,
+                carbs: 42,
+                ingredients: ["银耳 1朵", "红枣 10颗", "冰糖 适量", "水 适量"],
+                steps: ["银耳泡发，撕成小朵", "红枣洗净去核", "砂锅中加水，放入银耳和红枣", "大火烧开转小火炖45分钟", "加入冰糖继续炖15分钟", "至银耳软糯汤汁浓稠即可"],
+                nutrition: { calories: 180, protein: 3, fat: 1, carbs: 42 }
+            },
+
+            // ===== 主食类 =====
+            {
+                id: 34,
+                name: "扬州炒饭",
+                category: "主食",
+                difficulty: "中等",
+                time: "15分钟",
+                cost: "¥10",
+                calories: 520,
+                protein: 18,
+                fat: 22,
+                carbs: 65,
+                ingredients: ["米饭 1碗", "鸡蛋 2个", "虾仁 50g", "火腿丁 50g", "青豆 30g", "胡萝卜丁 30g", "葱花 适量", "盐 适量", "食用油 适量"],
+                steps: ["鸡蛋打散，热锅炒熟盛出", "虾仁焯水备用", "热锅下油，下入火腿丁、青豆、胡萝卜丁翻炒", "加入米饭大火翻炒均匀", "加入炒好的鸡蛋和虾仁", "加盐调味，撒葱花出锅"],
+                nutrition: { calories: 520, protein: 18, fat: 22, carbs: 65 }
+            },
+            {
+                id: 35,
+                name: "葱油拌面",
+                category: "主食",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥6",
+                calories: 480,
+                protein: 12,
+                fat: 20,
+                carbs: 62,
+                ingredients: ["面条 200g", "小葱 1把", "生抽 3勺", "老抽 1勺", "糖 1勺", "食用油 适量"],
+                steps: ["小葱切段", "热锅下油，小火炸葱段至金黄捞出", "葱油中加入生抽、老抽、糖煮开", "面条煮熟，过凉水沥干", "将葱油淋在面条上", "拌匀，撒上炸好的葱段即可"],
+                nutrition: { calories: 480, protein: 12, fat: 20, carbs: 62 }
+            },
+            {
+                id: 36,
+                name: "西红柿鸡蛋面",
+                category: "主食",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥8",
+                calories: 450,
+                protein: 18,
+                fat: 16,
+                carbs: 60,
+                ingredients: ["面条 200g", "番茄 2个", "鸡蛋 2个", "葱花 适量", "盐 适量", "生抽 1勺", "食用油 适量"],
+                steps: ["番茄切块，鸡蛋打散", "热锅下油，炒鸡蛋盛出", "锅中留底油，下番茄翻炒出汁", "加入炒好的鸡蛋，加盐调味成浇头", "面条煮熟，过凉水沥干", "将浇头淋在面条上，撒葱花即可"],
+                nutrition: { calories: 450, protein: 18, fat: 16, carbs: 60 }
+            },
+            {
+                id: 37,
+                name: "炒河粉",
+                category: "主食",
+                difficulty: "中等",
+                time: "15分钟",
+                cost: "¥12",
+                calories: 520,
+                protein: 15,
+                fat: 22,
+                carbs: 68,
+                ingredients: ["河粉 300g", "牛肉 100g", "豆芽 100g", "葱段 适量", "生抽 2勺", "老抽 1勺", "盐 适量", "食用油 适量"],
+                steps: ["牛肉切薄片，加生抽腌制10分钟", "热锅下油，滑炒牛肉至变色盛出", "锅中留底油，下豆芽翻炒1分钟", "加入河粉，大火翻炒", "加入生抽、老抽调色调味", "下入牛肉和葱段，翻炒均匀出锅"],
+                nutrition: { calories: 520, protein: 15, fat: 22, carbs: 68 }
+            },
+            {
+                id: 38,
+                name: "炸酱面",
+                category: "主食",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥10",
+                calories: 580,
+                protein: 22,
+                fat: 25,
+                carbs: 70,
+                ingredients: ["面条 200g", "猪肉末 150g", "黄豆酱 2勺", "甜面酱 1勺", "黄瓜丝 适量", "葱花 适量", "姜末 适量", "食用油 适量"],
+                steps: ["热锅下油，炒肉末至变色", "加入黄豆酱、甜面酱、姜末", "小火炒至酱汁浓稠成炸酱", "面条煮熟，过凉水沥干", "将炸酱淋在面条上", "拌入黄瓜丝和葱花即可"],
+                nutrition: { calories: 580, protein: 22, fat: 25, carbs: 70 }
+            },
+            {
+                id: 39,
+                name: "焖饭",
+                category: "主食",
+                difficulty: "简单",
+                time: "30分钟",
+                cost: "¥12",
+                calories: 480,
+                protein: 15,
+                fat: 18,
+                carbs: 68,
+                ingredients: ["大米 200g", "土豆 1个", "胡萝卜 1根", "腊肉 100g", "生抽 2勺", "盐 适量", "水 适量"],
+                steps: ["大米洗净浸泡15分钟", "土豆、胡萝卜切丁，腊肉切片", "热锅下油，炒腊肉出油", "加入土豆丁、胡萝卜丁翻炒", "加入大米翻炒均匀", "倒入电饭煲，加适量水，按煮饭键即可"],
+                nutrition: { calories: 480, protein: 15, fat: 18, carbs: 68 }
+            },
+            {
+                id: 40,
+                name: "葱油饼",
+                category: "主食",
+                difficulty: "中等",
+                time: "25分钟",
+                cost: "¥5",
+                calories: 420,
+                protein: 10,
+                fat: 22,
+                carbs: 48,
+                ingredients: ["面粉 200g", "小葱 1把", "盐 适量", "食用油 适量", "热水 适量"],
+                steps: ["面粉加热水揉成面团，醒15分钟", "小葱切末", "面团擀成薄饼，刷油撒盐和葱花", "卷起来再擀成饼", "平底锅下油，下饼煎至两面金黄", "切块即可食用"],
+                nutrition: { calories: 420, protein: 10, fat: 22, carbs: 48 }
+            },
+
+            // ===== 宴客菜（复杂一些）=====
+            {
+                id: 41,
+                name: "红烧肉",
+                category: "宴客菜",
+                difficulty: "中等",
+                time: "60分钟",
+                cost: "¥25",
+                calories: 550,
+                protein: 30,
+                fat: 40,
+                carbs: 15,
+                ingredients: ["五花肉 500g", "冰糖 30g", "生抽 3勺", "老抽 1勺", "料酒 2勺", "姜片 适量", "葱段 适量", "八角 2个", "桂皮 1小块"],
+                steps: ["五花肉切块，焯水去血沫", "热锅不放油，下入五花肉煎至出油", "另起锅，放入冰糖小火炒至焦糖色", "下入五花肉翻炒上色", "加入生抽、老抽、料酒、姜片、葱段、八角、桂皮", "加入热水没过肉块，大火烧开转小火炖40分钟", "大火收汁，至汤汁浓稠即可出锅"],
+                nutrition: { calories: 550, protein: 30, fat: 40, carbs: 15 }
+            },
+            {
+                id: 42,
+                name: "糖醋排骨",
+                category: "宴客菜",
+                difficulty: "中等",
+                time: "45分钟",
+                cost: "¥28",
+                calories: 480,
+                protein: 35,
+                fat: 30,
+                carbs: 25,
+                ingredients: ["猪肋排 500g", "冰糖 40g", "醋 3勺", "生抽 2勺", "料酒 1勺", "姜片 适量", "白芝麻 少许", "食用油 适量"],
+                steps: ["排骨切段，焯水去血沫", "热锅下油，下排骨煎至表面金黄", "加入冰糖，小火炒至融化上色", "加入生抽、料酒和适量热水", "大火烧开转小火炖30分钟", "加入醋，大火收汁", "撒白芝麻出锅"],
+                nutrition: { calories: 480, protein: 35, fat: 30, carbs: 25 }
+            },
+            {
+                id: 43,
+                name: "水煮鱼",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "40分钟",
+                cost: "¥35",
+                calories: 380,
+                protein: 40,
+                fat: 22,
+                carbs: 10,
+                ingredients: ["草鱼 1条（约800g）", "豆芽 200g", "千张 100g", "干辣椒 20个", "花椒 2勺", "豆瓣酱 2勺", "姜片 适量", "蒜末 适量", "料酒 2勺", "淀粉 适量", "食用油 适量"],
+                steps: ["鱼去骨切片，用料酒、淀粉腌制15分钟", "豆芽、千张焯水，铺在碗底", "热锅下油，炒香豆瓣酱、姜片、蒜末", "加入适量清水煮开，下鱼片煮熟", "将鱼片和汤倒入铺好配菜的碗中", "表面撒上干辣椒和花椒", "另起锅烧热油，淋在辣椒花椒上激香"],
+                nutrition: { calories: 380, protein: 40, fat: 22, carbs: 10 }
+            },
+            {
+                id: 44,
+                name: "佛跳墙",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "120分钟",
+                cost: "¥150",
+                calories: 680,
+                protein: 45,
+                fat: 48,
+                carbs: 22,
+                ingredients: ["海参 2条", "鲍鱼 4个", "鱼翅 50g", "干贝 50g", "花菇 6朵", "鸽子蛋 6个", "火腿 100g", "鸡汤 适量", "料酒 适量"],
+                steps: ["海参、鲍鱼、鱼翅、干贝提前泡发", "花菇泡发，火腿切片", "鸽子蛋煮熟去壳", "所有食材分层放入坛中", "倒入鸡汤和料酒", "大火烧开转小火慢炖2小时", "至汤汁浓稠即可上桌"],
+                nutrition: { calories: 680, protein: 45, fat: 48, carbs: 22 }
+            },
+            {
+                id: 45,
+                name: "北京烤鸭",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "180分钟",
+                cost: "¥120",
+                calories: 620,
+                protein: 38,
+                fat: 45,
+                carbs: 18,
+                ingredients: ["填鸭 1只（约2000g）", "蜂蜜 适量", "白醋 适量", "料酒 适量", "葱段 适量", "黄瓜条 适量", "甜面酱 适量", "薄饼 适量"],
+                steps: ["鸭子处理干净，风干", "蜂蜜、白醋、料酒调成脆皮水", "将脆皮水均匀涂抹在鸭子表面", "挂在通风处风干12小时", "送入烤箱，200度烤制2小时", "烤至表皮金黄酥脆", "片下鸭皮和鸭肉，搭配薄饼、葱段、黄瓜条、甜面酱食用"],
+                nutrition: { calories: 620, protein: 38, fat: 45, carbs: 18 }
+            },
+            {
+                id: 46,
+                name: "松鼠鳜鱼",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "45分钟",
+                cost: "¥68",
+                calories: 420,
+                protein: 35,
+                fat: 25,
+                carbs: 20,
+                ingredients: ["鳜鱼 1条（约600g）", "番茄酱 4勺", "糖 3勺", "醋 2勺", "料酒 2勺", "盐 适量", "淀粉 适量", "食用油 适量"],
+                steps: ["鳜鱼处理干净，去头", "鱼肉切花刀，加料酒、盐腌制15分钟", "拍上淀粉，捏成松鼠形状", "热锅下油，下鱼炸至金黄酥脆捞出", "调糖醋汁：番茄酱、糖、醋、水煮开", "将糖醋汁淋在炸好的鱼上", "即可上桌"],
+                nutrition: { calories: 420, protein: 35, fat: 25, carbs: 20 }
+            },
+            {
+                id: 47,
+                name: "东坡肉",
+                category: "宴客菜",
+                difficulty: "中等",
+                time: "90分钟",
+                cost: "¥38",
+                calories: 580,
+                protein: 32,
+                fat: 45,
+                carbs: 18,
+                ingredients: ["五花肉 500g", "绍兴黄酒 200ml", "冰糖 40g", "生抽 3勺", "老抽 1勺", "姜片 适量", "葱段 适量"],
+                steps: ["五花肉切大块，焯水去血沫", "砂锅底部铺上姜片和葱段", "将五花肉皮朝下码入砂锅", "加入冰糖、生抽、老抽", "倒入黄酒没过肉块", "大火烧开转小火炖1.5小时", "将肉块翻面，继续炖30分钟至酥烂"],
+                nutrition: { calories: 580, protein: 32, fat: 45, carbs: 18 }
+            },
+            {
+                id: 48,
+                name: "龙虾刺身",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "30分钟",
+                cost: "¥200",
+                calories: 320,
+                protein: 42,
+                fat: 18,
+                carbs: 5,
+                ingredients: ["波士顿龙虾 1只（约800g）", "芥末 适量", "生抽 适量", "柠檬 1个", "冰粒 适量"],
+                steps: ["龙虾放尿处理干净", "将龙虾肉取出，切片", "摆放在铺满冰粒的盘中", "龙虾头和壳装饰在盘边", "搭配芥末、生抽、柠檬角上桌", "即剥即食，保持新鲜口感"],
+                nutrition: { calories: 320, protein: 42, fat: 18, carbs: 5 }
+            },
+            {
+                id: 49,
+                name: "叫花鸡",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "180分钟",
+                cost: "¥88",
+                calories: 520,
+                protein: 38,
+                fat: 32,
+                carbs: 22,
+                ingredients: ["三黄鸡 1只（约1000g）", "荷叶 2张", "黄泥 适量", "香菇 6朵", "笋丁 50g", "火腿丁 50g", "生抽 3勺", "料酒 2勺", "盐 适量"],
+                steps: ["鸡处理干净，用生抽、料酒、盐腌制2小时", "香菇、笋丁、火腿丁炒香成馅料", "将馅料填入鸡腹", "用荷叶将鸡包裹严实", "外层裹上黄泥，厚度约2cm", "放入烤箱，180度烤制3小时", "敲开泥壳，剥开荷叶即可食用"],
+                nutrition: { calories: 520, protein: 38, fat: 32, carbs: 22 }
+            },
+            {
+                id: 50,
+                name: "八宝鸭",
+                category: "宴客菜",
+                difficulty: "困难",
+                time: "120分钟",
+                cost: "¥98",
+                calories: 620,
+                protein: 42,
+                fat: 38,
+                carbs: 35,
+                ingredients: ["整鸭 1只（约1500g）", "糯米 200g", "火腿丁 50g", "香菇丁 50g", "笋丁 50g", "虾仁 50g", "青豆 30g", "生抽 3勺", "料酒 2勺", "盐 适量"],
+                steps: ["鸭处理干净，去骨", "糯米蒸熟", "将火腿丁、香菇丁、笋丁、虾仁、青豆与糯米拌匀成八宝馅", "将馅料填入鸭腹，用线缝好", "鸭子表面抹上生抽、料酒、盐", "放入蒸锅，大火蒸2小时", "至鸭肉酥烂即可上桌"],
+                nutrition: { calories: 620, protein: 42, fat: 38, carbs: 35 }
+            }
+        ];
+
+        let filteredRecipes = [...recipes];
+        let currentRecipe = null;
+        let history = JSON.parse(localStorage.getItem('recipeHistory')) || [];
+        let currentCategory = 'all';
+
+        // 分类筛选
+        function filterRecipes(category, btn) {
+            currentCategory = category;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            // 筛选食谱
+            if (category === 'all') {
+                filteredRecipes = [...recipes];
+            } else {
+                filteredRecipes = recipes.filter(r => r.category === category);
+            }
+        }
+
+        // 摇一摇功能
+        let lastX = null;
+        let lastY = null;
+        let lastZ = null;
+        let shakeThreshold = 15;
+
+        if (window.DeviceMotionEvent) {
+            window.addEventListener('devicemotion', (event) => {
+                const acceleration = event.accelerationIncludingGravity;
+                if (acceleration) {
+                    const x = acceleration.x || 0;
+                    const y = acceleration.y || 0;
+                    const z = acceleration.z || 0;
+
+                    if (lastX !== null) {
+                        const deltaX = Math.abs(lastX - x);
+                        const deltaY = Math.abs(lastY - y);
+                        const deltaZ = Math.abs(lastZ - z);
+
+                        if ((deltaX > shakeThreshold && deltaY > shakeThreshold) ||
+                            (deltaX > shakeThreshold && deltaZ > shakeThreshold) ||
+                            (deltaY > shakeThreshold && deltaZ > shakeThreshold)) {
+                            getRandomRecipe();
+                        }
+                    }
+
+                    lastX = x;
+                    lastY = y;
+                    lastZ = z;
+                }
+            });
+        }
+
+        // 获取随机菜谱
+        function getRandomRecipe() {
+            if (filteredRecipes.length === 0) {
+                alert('当前分类没有食谱，请切换分类！');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            if (loading) loading.style.display = 'block';
+
+            const shakeArea = document.getElementById('shakeArea');
+            if (shakeArea) {
+                shakeArea.classList.add('shake-animation');
+                setTimeout(() => {
+                    shakeArea.classList.remove('shake-animation');
+                }, 500);
+            }
+
+            // 模拟延迟
+            setTimeout(() => {
+                const randomIndex = Math.floor(Math.random() * filteredRecipes.length);
+                currentRecipe = filteredRecipes[randomIndex];
+                displayRecipe(currentRecipe);
+                if (loading) loading.style.display = 'none';
+            }, 500);
+        }
+
+        // 显示菜谱
+        function displayRecipe(recipe) {
+            const card = document.getElementById('recipeCard');
+            card.classList.add('show');
+
+            document.getElementById('recipeTitle').textContent = recipe.name;
+
+            document.getElementById('recipeInfo').innerHTML = `
+                <div class="info-item">
+                    <div class="info-label">分类</div>
+                    <div class="info-value">${recipe.category}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">难度</div>
+                    <div class="info-value">${recipe.difficulty}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">时间</div>
+                    <div class="info-value">${recipe.time}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">成本</div>
+                    <div class="info-value">${recipe.cost}</div>
+                </div>
+            `;
+
+            const ingredientList = document.getElementById('ingredientList');
+            ingredientList.innerHTML = '';
+            recipe.ingredients.forEach(ingredient => {
+                const li = document.createElement('li');
+                li.textContent = ingredient;
+                ingredientList.appendChild(li);
+            });
+
+            const stepList = document.getElementById('stepList');
+            stepList.innerHTML = '';
+            recipe.steps.forEach(step => {
+                const li = document.createElement('li');
+                li.textContent = step;
+                stepList.appendChild(li);
+            });
+        }
+
+        // 保存到历史记录
+        function saveToHistory() {
+            if (!currentRecipe) return;
+
+            const today = new Date().toISOString().split('T')[0];
+            const record = {
+                date: today,
+                recipeId: currentRecipe.id,
+                recipeName: currentRecipe.name,
+                nutrition: currentRecipe.nutrition
+            };
+
+            history.push(record);
+            localStorage.setItem('recipeHistory', JSON.stringify(history));
+
+            alert('已保存到今日菜谱！');
+            updateHistoryDisplay();
+        }
+
+        // 切换标签页
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(t => t.classList.remove('active'));
+
+            document.getElementById('shakeTab').style.display = 'none';
+            document.getElementById('historyTab').style.display = 'none';
+            document.getElementById('nutritionTab').style.display = 'none';
+
+            if (tab === 'shake') {
+                tabs[0].classList.add('active');
+                document.getElementById('shakeTab').style.display = 'block';
+            } else if (tab === 'history') {
+                tabs[1].classList.add('active');
+                document.getElementById('historyTab').style.display = 'block';
+                updateHistoryDisplay();
+            } else if (tab === 'nutrition') {
+                tabs[2].classList.add('active');
+                document.getElementById('nutritionTab').style.display = 'block';
+            }
+        }
+
+        // 更新历史记录显示
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+
+            const last7Days = history.slice(-7).reverse();
+
+            if (last7Days.length === 0) {
+                historyList.innerHTML = '<p style="text-align: center; color: #999;">暂无记录</p>';
+                return;
+            }
+
+            last7Days.forEach(record => {
+                const item = document.createElement('div');
+                item.style = 'background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 10px;';
+                item.innerHTML = `
+                    <div style="font-size: 13px; color: #999;">${record.date}</div>
+                    <div style="font-weight: bold; margin-top: 5px;">${record.recipeName}</div>
+                `;
+                historyList.appendChild(item);
+            });
+        }
+
+        // 初始化
+        updateHistoryDisplay();
+    </script>
+</body>
+</html>
