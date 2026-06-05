@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>摇一摇定菜谱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 400px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .shake-area {
+            text-align: center;
+            margin: 30px 0;
+            padding: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .shake-area:active {
+            transform: scale(0.95);
+        }
+
+        .shake-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+
+        .shake-text {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .shake-hint {
+            font-size: 12px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        .recipe-card {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .recipe-card.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .recipe-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .recipe-info {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            flex: 1;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .info-label {
+            color: #999;
+            font-size: 11px;
+            margin-bottom: 3px;
+        }
+
+        .info-value {
+            color: #333;
+            font-weight: bold;
+        }
+
+        .ingredients {
+            margin: 15px 0;
+        }
+
+        .ingredients h3, .steps h3 {
+            font-size: 16px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .ingredient-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .ingredient-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .ingredient-list li:last-child {
+            border-bottom: none;
+        }
+
+        .step-list {
+            list-style: none;
+            padding-left: 0;
+            counter-reset: step-counter;
+        }
+
+        .step-list li {
+            counter-increment: step-counter;
+            padding: 12px 0 12px 35px;
+            position: relative;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .step-list li:before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 12px;
+            background: #667eea;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .nutrition-info {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .nutrition-bar {
+            margin: 10px 0;
+        }
+
+        .nutrition-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .nutrition-progress {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .nutrition-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .history-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .history-section.show {
+            display: block;
+        }
+
+        .history-title {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-date {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .history-recipe {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .nutrition-summary {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .nutrition-summary h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .daily-nutrition {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .nutrition-item {
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .nutrition-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .nutrition-unit {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: #f0f0f0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .shake-animation {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍳 摇一摇定菜谱</h1>
+        <p class="subtitle">适合工人的简单美味菜谱</p>
+
+        <div class="tab-bar">
+            <div class="tab active" onclick="switchTab('shake')">摇一摇</div>
+            <div class="tab" onclick="switchTab('history')">历史记录</div>
+            <div class="tab" onclick="switchTab('nutrition')">营养分析</div>
+        </div>
+
+        <div id="shakeTab">
+            <div class="shake-area" id="shakeArea" onclick="getRandomRecipe()">
+                <div class="shake-icon">🎲</div>
+                <div class="shake-text">点击或摇一摇</div>
+                <div class="shake-hint">随机选择今日菜谱</div>
+            </div>
+
+            <div class="recipe-card" id="recipeCard">
+                <div class="recipe-title" id="recipeTitle"></div>
+                <div class="recipe-info" id="recipeInfo"></div>
+                <div class="ingredients">
+                    <h3>📝 食材清单</h3>
+                    <ul class="ingredient-list" id="ingredientList"></ul>
+                </div>
+                <div class="steps">
+                    <h3>👨‍🍳 制作步骤</h3>
+                    <ol class="step-list" id="stepList"></ol>
+                </div>
+                <div class="nutrition-info">
+                    <h3>📊 营养信息（每份）</h3>
+                    <div id="nutritionDetails"></div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="saveToHistory()">✓ 选择这道菜</button>
+                    <button class="btn btn-secondary" onclick="getRandomRecipe()">🔄 换一个</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="historyTab" class="history-section">
+            <h2 class="history-title">📅 最近7天记录</h2>
+            <div id="historyList"></div>
+        </div>
+
+        <div id="nutritionTab" class="history-section">
+            <div class="nutrition-summary">
+                <h3>📈 本周营养摄入</h3>
+                <div class="daily-nutrition" id="weeklyNutrition"></div>
+            </div>
+            <div style="margin-top: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 15px;">💡 营养建议</h3>
+                <div id="nutritionAdvice" style="font-size: 14px; line-height: 1.8; color: #666;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 菜谱数据库 - 适合工人的简单菜谱
+        const recipes = [
+            {
+                id: 1,
+                name: "番茄炒蛋",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥8",
+                calories: 280,
+                protein: 18,
+                fat: 20,
+                carbs: 10,
+                ingredients: [
+                    "鸡蛋 3个",
+                    "番茄 2个（约300g）",
+                    "葱花 适量",
+                    "盐 适量",
+                    "糖 少许",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "鸡蛋打散，加少许盐调味",
+                    "番茄切块，去蒂",
+                    "热锅下油，倒入蛋液炒至半熟盛出",
+                    "锅中留底油，下番茄块翻炒出汁",
+                    "加入炒好的鸡蛋，翻炒均匀",
+                    "加盐和少许糖调味，撒葱花出锅"
+                ],
+                nutrition: { calories: 280, protein: 18, fat: 20, carbs: 10 }
+            },
+            {
+                id: 2,
+                name: "蒜蓉西兰花",
+                difficulty: "简单",
+                time: "8分钟",
+                cost: "¥6",
+                calories: 120,
+                protein: 8,
+                fat: 7,
+                carbs: 12,
+                ingredients: [
+                    "西兰花 300g",
+                    "大蒜 5瓣",
+                    "盐 适量",
+                    "生抽 1勺",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "西兰花掰小朵，洗净",
+                    "大蒜切末",
+                    "烧开水，加少许盐，焯西兰花2分钟",
+                    "捞出沥干水分",
+                    "热锅下油，爆香蒜末",
+                    "下西兰花大火快炒1分钟，加生抽和盐调味出锅"
+                ],
+                nutrition: { calories: 120, protein: 8, fat: 7, carbs: 12 }
+            },
+            {
+                id: 3,
+                name: "青椒肉丝",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥12",
+                calories: 350,
+                protein: 25,
+                fat: 22,
+                carbs: 15,
+                ingredients: [
+                    "猪里脊肉 200g",
+                    "青椒 2个",
+                    "生抽 2勺",
+                    "料酒 1勺",
+                    "淀粉 1勺",
+                    "盐 适量",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "猪肉切丝，加生抽、料酒、淀粉腌制10分钟",
+                    "青椒去籽切丝",
+                    "热锅下油，下肉丝滑炒至变色盛出",
+                    "锅中留底油，下青椒丝翻炒1分钟",
+                    "加入肉丝同炒，加盐调味",
+                    "翻炒均匀出锅"
+                ],
+                nutrition: { calories: 350, protein: 25, fat: 22, carbs: 15 }
+            },
+            {
+                id: 4,
+                name: "蛋炒饭",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥5",
+                calories: 450,
+                protein: 15,
+                fat: 18,
+                carbs: 60,
+                ingredients: [
+                    "米饭 1碗（隔夜饭最佳）",
+                    "鸡蛋 2个",
+                    "葱花 适量",
+                    "盐 适量",
+                    "生抽 少许",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "鸡蛋打散，加少许盐",
+                    "热锅下油，倒入蛋液快速炒散",
+                    "加入米饭，大火翻炒均匀",
+                    "加生抽调色，盐调味",
+                    "撒入葱花，翻炒均匀出锅"
+                ],
+                nutrition: { calories: 450, protein: 15, fat: 18, carbs: 60 }
+            },
+            {
+                id: 5,
+                name: "酸辣土豆丝",
+                difficulty: "简单",
+                time: "12分钟",
+                cost: "¥4",
+                calories: 200,
+                protein: 5,
+                fat: 10,
+                carbs: 28,
+                ingredients: [
+                    "土豆 2个（约400g）",
+                    "干辣椒 3个",
+                    "花椒 少许",
+                    "醋 2勺",
+                    "盐 适量",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "土豆去皮切丝，泡水去淀粉",
+                    "沥干水分",
+                    "热锅下油，放入花椒和干辣椒爆香",
+                    "下土豆丝大火快炒2分钟",
+                    "加醋和盐调味",
+                    "翻炒均匀出锅"
+                ],
+                nutrition: { calories: 200, protein: 5, fat: 10, carbs: 28 }
+            },
+            {
+                id: 6,
+                name: "清炒时蔬",
+                difficulty: "简单",
+                time: "8分钟",
+                cost: "¥6",
+                calories: 100,
+                protein: 5,
+                fat: 7,
+                carbs: 10,
+                ingredients: [
+                    "青菜/白菜/菠菜 300g",
+                    "大蒜 3瓣",
+                    "盐 适量",
+                    "生抽 少许",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "蔬菜洗净，沥干水分",
+                    "大蒜切片",
+                    "热锅下油，爆香蒜片",
+                    "下蔬菜大火快炒2-3分钟",
+                    "加盐 and 生抽调味",
+                    "翻炒均匀出锅"
+                ],
+                nutrition: { calories: 100, protein: 5, fat: 7, carbs: 10 }
+            },
+            {
+                id: 7,
+                name: "红烧豆腐",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥6",
+                calories: 220,
+                protein: 15,
+                fat: 14,
+                carbs: 12,
+                ingredients: [
+                    "嫩豆腐 1块（约300g）",
+                    "生抽 2勺",
+                    "老抽 1勺",
+                    "糖 1勺",
+                    "葱花 适量",
+                    "水淀粉 适量",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "豆腐切块，用盐水浸泡10分钟",
+                    "热锅下油，放入豆腐煎至两面金黄",
+                    "加入生抽、老抽、糖 and 少许水",
+                    "小火焖煮5分钟",
+                    "淋入水淀粉勾芡",
+                    "撒葱花出锅"
+                ],
+                nutrition: { calories: 220, protein: 15, fat: 14, carbs: 12 }
+            },
+            {
+                id: 8,
+                name: "肉末茄子",
+                difficulty: "中等",
+                time: "20分钟",
+                cost: "¥10",
+                calories: 380,
+                protein: 20,
+                fat: 28,
+                carbs: 18,
+                ingredients: [
+                    "茄子 2根（约400g）",
+                    "猪肉末 150g",
+                    "豆瓣酱 1勺",
+                    "生抽 2勺",
+                    "蒜末 适量",
+                    "葱花 适量",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "茄子切条，撒盐腌制10分钟",
+                    "挤去水分",
+                    "热锅下油，炸茄子至软糯盛出",
+                    "锅中留底油，炒肉末至变色",
+                    "加豆瓣酱 and 蒜末炒香",
+                    "下茄子翻炒，加生抽调味，撒葱花出锅"
+                ],
+                nutrition: { calories: 380, protein: 20, fat: 28, carbs: 18 }
+            },
+            {
+                id: 9,
+                name: "西红柿鸡蛋面",
+                difficulty: "简单",
+                time: "15分钟",
+                cost: "¥8",
+                calories: 480,
+                protein: 20,
+                fat: 15,
+                carbs: 70,
+                ingredients: [
+                    "面条 200g",
+                    "西红柿 2个",
+                    "鸡蛋 2个",
+                    "葱花 适量",
+                    "盐 适量",
+                    "糖 少许",
+                    "食用油 适量"
+                ],
+                steps: [
+                    "西红柿切块，鸡蛋打散",
+                    "热锅下油，炒鸡蛋盛出",
+                    "锅中留底油，下西红柿炒出汁",
+                    "加水煮开，下面条",
+                    "面条煮至8分熟，加入炒好的鸡蛋",
+                    "加盐 and 糖调味，撒葱花出锅"
+                ],
+                nutrition: { calories: 480, protein: 20, fat: 15, carbs: 70 }
+            },
+            {
+                id: 10,
+                name: "煎蛋火腿三明治",
+                difficulty: "简单",
+                time: "10分钟",
+                cost: "¥10",
+                calories: 420,
+                protein: 22,
+                fat: 24,
+                carbs: 35,
+                ingredients: [
+                    "吐司面包 2片",
+                    "鸡蛋 1个",
+                    "火腿 2片",
+                    "生菜 2片",
+                    "番茄 2片",
+                    "沙拉酱 适量",
+                    "黄油 适量"
+                ],
+                steps: [
+                    "吐司面包抹上黄油，煎至金黄",
+                    "煎一个荷包蛋",
+                    "吐司上放生菜、番茄片、火腿",
+                    "放上煎蛋，挤上沙拉酱",
+                    "盖上另一片吐司",
+                    "对角切开即可"
+                ],
+                nutrition: { calories: 420, protein: 22, fat: 24, carbs: 35 }
+            }
+        ];
+
+        let currentRecipe = null;
+        let history = JSON.parse(localStorage.getItem('recipeHistory')) || [];
+
+        // 摇一摇功能
+        let lastX = null;
+        let lastY = null;
+        let lastZ = null;
+        let shakeThreshold = 15;
+
+        if (window.DeviceMotionEvent) {
+            window.addEventListener('devicemotion', (event) => {
+                const acceleration = event.accelerationIncludingGravity;
+                if (acceleration) {
+                    const x = acceleration.x || 0;
+                    const y = acceleration.y || 0;
+                    const z = acceleration.z || 0;
+
+                    if (lastX !== null) {
+                        const deltaX = Math.abs(lastX - x);
+                        const deltaY = Math.abs(lastY - y);
+                        const deltaZ = Math.abs(lastZ - z);
+
+                        if ((deltaX > shakeThreshold && deltaY > shakeThreshold) ||
+                            (deltaX > shakeThreshold && deltaZ > shakeThreshold) ||
+                            (deltaY > shakeThreshold && deltaZ > shakeThreshold)) {
+                            getRandomRecipe();
+                        }
+                    }
+
+                    lastX = x;
+                    lastY = y;
+                    lastZ = z;
+                }
+            });
+        }
+
+        // 获取随机菜谱
+        function getRandomRecipe() {
+            const shakeArea = document.getElementById('shakeArea');
+            shakeArea.classList.add('shake-animation');
+            setTimeout(() => {
+                shakeArea.classList.remove('shake-animation');
+            }, 500);
+
+            const randomIndex = Math.floor(Math.random() * recipes.length);
+            currentRecipe = recipes[randomIndex];
+            displayRecipe(currentRecipe);
+        }
+
+        // 显示菜谱
+        function displayRecipe(recipe) {
+            const card = document.getElementById('recipeCard');
+            card.classList.add('show');
+
+            document.getElementById('recipeTitle').textContent = recipe.name;
+
+            document.getElementById('recipeInfo').innerHTML = `
+                <div class="info-item">
+                    <div class="info-label">难度</div>
+                    <div class="info-value">${recipe.difficulty}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">时间</div>
+                    <div class="info-value">${recipe.time}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">成本</div>
+                    <div class="info-value">${recipe.cost}</div>
+                </div>
+            `;
+
+            const ingredientList = document.getElementById('ingredientList');
+            ingredientList.innerHTML = '';
+            recipe.ingredients.forEach(ingredient => {
+                const li = document.createElement('li');
+                li.textContent = ingredient;
+                ingredientList.appendChild(li);
+            });
+
+            const stepList = document.getElementById('stepList');
+            stepList.innerHTML = '';
+            recipe.steps.forEach(step => {
+                const li = document.createElement('li');
+                li.textContent = step;
+                stepList.appendChild(li);
+            });
+
+            const nutritionDetails = document.getElementById('nutritionDetails');
+            nutritionDetails.innerHTML = `
+                <div class="nutrition-bar">
+                    <div class="nutrition-label">
+                        <span>热量</span>
+                        <span>${recipe.calories} kcal</span>
+                    </div>
+                    <div class="nutrition-progress">
+                        <div class="nutrition-fill" style="width: ${Math.min(recipe.calories / 6, 100)}%"></div>
+                    </div>
+                </div>
+                <div class="nutrition-bar">
+                    <div class="nutrition-label">
+                        <span>蛋白质</span>
+                        <span>${recipe.protein}g</span>
+                    </div>
+                    <div class="nutrition-progress">
+                        <div class="nutrition-fill" style="width: ${Math.min(recipe.protein / 0.6, 100)}%"></div>
+                    </div>
+                </div>
+                <div class="nutrition-bar">
+                    <div class="nutrition-label">
+                        <span>脂肪</span>
+                        <span>${recipe.fat}g</span>
+                    </div>
+                    <div class="nutrition-progress">
+                        <div class="nutrition-fill" style="width: ${Math.min(recipe.fat / 0.7, 100)}%"></div>
+                    </div>
+                </div>
+                <div class="nutrition-bar">
+                    <div class="nutrition-label">
+                        <span>碳水化合物</span>
+                        <span>${recipe.carbs}g</span>
+                    </div>
+                    <div class="nutrition-progress">
+                        <div class="nutrition-fill" style="width: ${Math.min(recipe.carbs / 1.3, 100)}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 保存到历史记录
+        function saveToHistory() {
+            if (!currentRecipe) return;
+
+            const today = new Date().toISOString().split('T')[0];
+            const record = {
+                date: today,
+                recipeId: currentRecipe.id,
+                recipeName: currentRecipe.name,
+                nutrition: currentRecipe.nutrition
+            };
+
+            history.push(record);
+            localStorage.setItem('recipeHistory', JSON.stringify(history));
+
+            alert('已保存到今日菜谱！');
+            updateHistoryDisplay();
+            updateNutritionAnalysis();
+        }
+
+        // 切换标签页
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(t => t.classList.remove('active'));
+
+            document.getElementById('shakeTab').style.display = 'none';
+            document.getElementById('historyTab').classList.remove('show');
+            document.getElementById('nutritionTab').classList.remove('show');
+
+            if (tab === 'shake') {
+                tabs[0].classList.add('active');
+                document.getElementById('shakeTab').style.display = 'block';
+            } else if (tab === 'history') {
+                tabs[1].classList.add('active');
+                document.getElementById('historyTab').classList.add('show');
+                updateHistoryDisplay();
+            } else if (tab === 'nutrition') {
+                tabs[2].classList.add('active');
+                document.getElementById('nutritionTab').classList.add('show');
+                updateNutritionAnalysis();
+            }
+        }
+
+        // 更新历史记录显示
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+
+            const last7Days = history.slice(-7).reverse();
+
+            if (last7Days.length === 0) {
+                historyList.innerHTML = '<p style="text-align: center; color: #999;">暂无记录</p>';
+                return;
+            }
+
+            last7Days.forEach(record => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div>
+                        <div class="history-date">${record.date}</div>
+                        <div class="history-recipe">${record.recipeName}</div>
+                    </div>
+                `;
+                historyList.appendChild(item);
+            });
+        }
+
+        // 更新营养分析
+        function updateNutritionAnalysis() {
+            const weeklyData = calculateWeeklyNutrition();
+            const weeklyNutrition = document.getElementById('weeklyNutrition');
+            weeklyNutrition.innerHTML = '';
+
+            const nutritionItems = [
+                { label: '总热量', value: weeklyData.totalCalories, unit: 'kcal' },
+                { label: '平均蛋白质', value: weeklyData.avgProtein, unit: 'g' },
+                { label: '平均脂肪', value: weeklyData.avgFat, unit: 'g' },
+                { label: '平均碳水', value: weeklyData.avgCarbs, unit: 'g' }
+            ];
+
+            nutritionItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'nutrition-item';
+                div.innerHTML = `
+                    <div class="nutrition-value">${item.value.toFixed(0)}</div>
+                    <div class="nutrition-unit">${item.label} (${item.unit})</div>
+                `;
+                weeklyNutrition.appendChild(div);
+            });
+
+            // 营养建议
+            const advice = generateNutritionAdvice(weeklyData);
+            document.getElementById('nutritionAdvice').innerHTML = advice;
+        }
+
+        // 计算每周营养
+        function calculateWeeklyNutrition() {
+            const last7Records = history.slice(-7);
+            
+            if (last7Records.length === 0) {
+                return {
+                    totalCalories: 0,
+                    avgProtein: 0,
+                    avgFat: 0,
+                    avgCarbs: 0
+                };
+            }
+
+            const totals = last7Records.reduce((acc, record) => {
+                acc.calories += record.nutrition.calories;
+                acc.protein += record.nutrition.protein;
+                acc.fat += record.nutrition.fat;
+                acc.carbs += record.nutrition.carbs;
+                return acc;
+            }, { calories: 0, protein: 0, fat: 0, carbs: 0 });
+
+            return {
+                totalCalories: totals.calories,
+                avgProtein: totals.protein / last7Records.length,
+                avgFat: totals.fat / last7Records.length,
+                avgCarbs: totals.carbs / last7Records.length
+            };
+        }
+
+        // 生成营养建议
+        function generateNutritionAdvice(weeklyData) {
+            let advice = '';
+
+            if (weeklyData.totalCalories === 0) {
+                return '开始记录你的第一道菜吧！';
+            }
+
+            // 热量建议
+            if (weeklyData.totalCalories < 14000) {
+                advice += '✅ 本周总热量摄入偏低，建议适当增加主食和蛋白质的摄入。<br>';
+            } else if (weeklyData.totalCalories > 21000) {
+                advice += '⚠️ 本周总热量摄入偏高，注意控制油腻和高热量食物。<br>';
+            } else {
+                advice += '✅ 本周热量摄入合理。<br>';
+            }
+
+            // 蛋白质建议
+            if (weeklyData.avgProtein < 50) {
+                advice += '✅ 蛋白质摄入不足，建议多吃鸡蛋、豆腐、瘦肉等。<br>';
+            } else if (weeklyData.avgProtein > 100) {
+                advice += '⚠️ 蛋白质摄入过量，可能增加肾脏负担。<br>';
+            } else {
+                advice += '✅ 蛋白质摄入合理。<br>';
+            }
+
+            // 蔬菜建议
+            const vegetableRecipes = ['番茄炒蛋', '蒜蓉西兰花', '青椒肉丝', '清炒时蔬', '红烧豆腐'];
+            const hasVegetable = history.slice(-7).some(record => 
+                vegetableRecipes.includes(record.recipeName)
+            );
+
+            if (!hasVegetable) {
+                advice += '✅ 建议增加蔬菜摄入，保持营养均衡。<br>';
+            }
+
+            // 推荐菜谱
+            advice += '<br><strong>推荐尝试：</strong><br>';
+            const recommendations = getRecommendations(weeklyData);
+            recommendations.forEach(recipe => {
+                advice += `• ${recipe}<br>`;
+            });
+
+            return advice;
+        }
+
+        // 根据营养情况推荐菜谱
+        function getRecommendations(weeklyData) {
+            const recommendations = [];
+
+            if (weeklyData.avgProtein < 50) {
+                recommendations.push('番茄炒蛋 - 补充优质蛋白质');
+                recommendations.push('青椒肉丝 - 增加蛋白质摄入');
+            }
+
+            if (weeklyData.totalCalories < 14000) {
+                recommendations.push('蛋炒饭 - 快速补充能量');
+                recommendations.push('煎蛋火腿三明治 - 营养丰富');
+            }
+
+            recommendations.push('蒜蓉西兰花 - 补充维生素');
+            recommendations.push('清炒时蔬 - 增加膳食纤维');
+
+            return recommendations.slice(0, 3);
+        }
+
+        // 初始化
+        updateHistoryDisplay();
+        updateNutritionAnalysis();
+    </script>
+</body>
+</html>
