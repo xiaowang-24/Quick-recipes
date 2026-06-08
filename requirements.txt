@@ -1,0 +1,6 @@
+streamlit>=1.35.0
+requests>=2.31.0
+openai>=1.35.0
+Pillow>=4.3.0
+python-dateutil>=2.9.0
+schedule>=1.2.0

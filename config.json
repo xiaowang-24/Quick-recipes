@@ -1,0 +1,7 @@
+{
+  "OPENAI_API_KEY": "sk-d75434fed5c741b6a865d0b71f65d5dd",
+  "MY_LATITUDE": 39.9042,
+  "MY_LONGITUDE": 116.4074,
+  "reminder_interval_hours": 24,
+  "default_city": "北京"
+}
